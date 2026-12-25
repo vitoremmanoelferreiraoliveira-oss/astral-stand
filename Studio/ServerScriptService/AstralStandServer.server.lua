@@ -28,6 +28,7 @@ local colors = {
 }
 
 local stands = {}
+local statesByUserId = {}
 
 local function addPart(model, name, size, offset, color, material, shape, armSide, orbitIndex)
 	local part = Instance.new("Part")
@@ -51,7 +52,11 @@ local function addPart(model, name, size, offset, color, material, shape, armSid
 		armSide = armSide,
 		orbitIndex = orbitIndex,
 	}
-	table.insert(stands[model:GetAttribute("OwnerUserId")].parts, entry)
+	local state = statesByUserId[model:GetAttribute("OwnerUserId")]
+	if not state then
+		error("Stand state was not initialized before creating its parts")
+	end
+	table.insert(state.parts, entry)
 	return part
 end
 
@@ -59,6 +64,7 @@ local function createStand(player)
 	local previous = stands[player]
 	if previous then
 		previous.model:Destroy()
+		statesByUserId[player.UserId] = nil
 		stands[player] = nil
 	end
 
@@ -76,6 +82,7 @@ local function createStand(player)
 		lastHitAt = {},
 	}
 	stands[player] = state
+	statesByUserId[player.UserId] = state
 
 	local function add(name, size, offset, color, material, shape)
 		return addPart(model, name, size, offset, color, material, shape)
@@ -202,6 +209,7 @@ Players.PlayerRemoving:Connect(function(player)
 	if state then
 		state.model:Destroy()
 		stands[player] = nil
+		statesByUserId[player.UserId] = nil
 	end
 end)
 
